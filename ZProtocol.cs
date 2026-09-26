@@ -7,6 +7,8 @@ namespace ZProtocol;
 [JsonDerivedType(typeof(ReserveInstanceCommand), typeDiscriminator: (int)CommandId.Reserve)]
 [JsonDerivedType(typeof(DestroyInstanceCommand), typeDiscriminator: (int)CommandId.Destroy)]
 [JsonDerivedType(typeof(ResetAllInstancesCommand), typeDiscriminator: (int)CommandId.ResetAll)]
+[JsonDerivedType(typeof(PlayerJoiningCommand), typeDiscriminator: (int)CommandId.PlayerJoining)]
+[JsonDerivedType(typeof(PlayerLeavingCommand), typeDiscriminator: (int)CommandId.PlayerLeaving)]
 public abstract record CommandPacket
 {
     public int Version => ZProtocol.ProtocolVersion;
@@ -17,6 +19,10 @@ public record ReserveInstanceCommand(ReserveRequest Request) : CommandPacket;
 public record DestroyInstanceCommand(Guid Guid) : CommandPacket;
 
 public record ResetAllInstancesCommand(string[] GameProtocolVersions) : CommandPacket;
+
+public record PlayerJoiningCommand(string IpAddress, byte Slot, Guid Guid) : CommandPacket;
+
+public record PlayerLeavingCommand(byte Slot, Guid Guid) : CommandPacket;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "Id")]
 [JsonDerivedType(typeof(GenericResponse), typeDiscriminator: (int)ResponseId.Generic)]
@@ -36,7 +42,8 @@ public sealed record ReserveRequest(
     Guid Guid,
     ZamboniTopology Topology,
     string GameProtocolVersion,
-    int MaxPlayers);
+    int MaxPlayers,
+    ushort MatchMakerZProtocolPort);
 
 public sealed record GameInstanceInfo(
     string Host,
@@ -47,7 +54,9 @@ public enum CommandId
 {
     Reserve = 1,
     Destroy = 2,
-    ResetAll = 3
+    ResetAll = 3,
+    PlayerJoining = 4,
+    PlayerLeaving = 5
 }
 
 public enum ResponseId
@@ -65,7 +74,7 @@ public enum Status
 
 public static class ZProtocol
 {
-    public const int ProtocolVersion = 2;
+    public const int ProtocolVersion = 3;
 
     public static Task SendCommandAsync(Stream stream, CommandPacket command, CancellationToken ct = default)
     {
